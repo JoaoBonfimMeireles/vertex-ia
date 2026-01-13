@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Consultor IA B2B - Brastemp & Consul</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-slate-50 min-h-screen p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <div class="bg-white rounded-3xl shadow-xl p-6 mb-8 border border-orange-100">
+            <h1 class="text-2xl font-black text-slate-800 mb-6 flex items-center gap-3">
+                <span class="bg-orange-500 text-white p-2 rounded-lg"><i class="fa-solid fa-gears"></i></span>
+                Assistente Técnico B2B
+            </h1>
+            <div class="flex flex-col md:flex-row gap-3">
+                <input type="text" id="pergunta" 
+                    placeholder="qual a sua dúvida?" 
+                    class="flex-1 p-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-orange-500 outline-none transition-all text-lg">
+                <button onclick="enviarPergunta()" id="btn" 
+                    class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-10 py-4 rounded-2xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-orange-200">
+                    PERGUNTAR
+                </button>
+            </div>
+        </div>
+
+        <div id="loading" class="hidden text-center p-12">
+            <div class="animate-spin text-orange-500 text-5xl mb-4"><i class="fa-solid fa-circle-notch"></i></div>
+            <p class="text-slate-500 font-bold animate-pulse">Consultando base técnica...</p>
+        </div>
+
+        <div id="resultado" class="hidden space-y-8">
+            
+            <div class="bg-white p-8 rounded-3xl shadow-sm border-l-[12px] border-orange-500 relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-4 text-orange-50 text-6xl opacity-20">
+                    <i class="fa-solid fa-quote-right"></i>
+                </div>
+                <div class="flex items-center gap-2 text-orange-600 font-bold mb-4 uppercase tracking-widest text-xs">
+                    <i class="fa-solid fa-user-tie"></i> Consultor Especialista
+                </div>
+                <div id="textoIA" class="text-slate-700 leading-relaxed text-lg whitespace-pre-wrap relative z-10"></div>
+            </div>
+
+            <div id="vitrineHeader" class="hidden">
+                <h2 class="text-2xl font-black text-slate-800 mb-6 flex items-center gap-3">
+                    <i class="fa-solid fa-microchip text-orange-500"></i> Componentes Sugeridos
+                </h2>
+                <div id="gridProdutos" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function enviarPergunta() {
+            const busca = document.getElementById('pergunta').value;
+            if (!busca) return;
+
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('resultado').classList.add('hidden');
+            document.getElementById('btn').disabled = true;
+
+            try {
+                const response = await fetch('http://localhost:3000/api/buscar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ busca })
+                });
+
+                const data = await response.json();
+                exibirDados(data);
+            } catch (err) {
+                alert("Erro: " + err.message);
+            } finally {
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('btn').disabled = false;
+            }
+        }
+
+        function exibirDados(data) {
+            document.getElementById('resultado').classList.remove('hidden');
+            document.getElementById('textoIA').innerHTML = data.motivo_geral;
+
+            const grid = document.getElementById('gridProdutos');
+            grid.innerHTML = '';
+            
+            if (data.total_produtos > 0) {
+                document.getElementById('vitrineHeader').classList.remove('hidden');
+                data.produtos.forEach(p => {
+                    grid.innerHTML += `
+                        <div class="bg-white p-5 rounded-3xl shadow-md border border-slate-100 flex gap-5 hover:scale-[1.02] transition-transform">
+                            <div class="w-28 h-28 flex-shrink-0 bg-slate-50 rounded-2xl p-2 border border-slate-100 flex items-center justify-center">
+                                <img src="${p.imagem}" class="max-w-full max-h-full object-contain mix-blend-multiply" 
+                                     onerror="this.src='https://via.placeholder.com/150?text=Sem+Foto'">
+                            </div>
+                            <div class="flex flex-col justify-between py-1">
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-base leading-tight mb-1">${p.nome}</h4>
+                                    <p class="text-orange-600 font-black text-xl mb-1">${p.preco}</p>
+                                    <p class="text-[11px] text-slate-400 line-clamp-2">${p.motivo_individual}</p>
+                                </div>
+                                <a href="${p.link}" target="_blank" 
+                                   class="bg-slate-900 text-white text-center py-2 rounded-xl text-xs font-bold mt-3 hover:bg-orange-500 transition-colors flex items-center justify-center gap-2">
+                                    VER DETALHES <i class="fa-solid fa-external-link text-[10px]"></i>
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                });
+            } else {
+                document.getElementById('vitrineHeader').classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
